@@ -1,0 +1,217 @@
+{
+  "version": "1.0.0",
+  "updated_at": "2024-01-15T10:30:00Z",
+  "patterns": {
+    "massive_changes": {
+      "id": "massive_changes",
+      "name": "Massive Code Changes",
+      "description": "Detects large numbers of deletions with minimal additions, indicating potential over-deletion",
+      "category": "structural",
+      "severity": "high",
+      "enabled": true,
+      "detection": {
+        "type": "regex",
+        "config": {
+          "pattern": "\\+(\\d{1,2}).*-(\\d{2,})",
+          "flags": ["m"],
+          "multiline": true,
+          "context_lines": 5
+        }
+      },
+      "thresholds": {
+        "confidence_minimum": 0.8,
+        "frequency_limit": 2,
+        "time_window_minutes": 10,
+        "cooldown_seconds": 600
+      },
+      "context_requirements": {
+        "file_types": [".rs", ".py", ".js", ".ts", ".go", ".java"],
+        "min_file_size": 100
+      },
+      "examples": {
+        "positive": [
+          "+5 lines, -127 lines",
+          "+2 lines, -89 lines"
+        ],
+        "negative": [
+          "+15 lines, -8 lines",
+          "+45 lines, -23 lines"
+        ]
+      },
+      "remediation": {
+        "primary_action": "review_changes",
+        "description": "Review the large deletion to ensure it was intentional and necessary",
+        "steps": [
+          "Check git diff to see what was deleted",
+          "Verify that deleted code is not needed",
+          "Consider if refactoring might be better than deletion"
+        ]
+      }
+    },
+    "literal_newlines": {
+      "id": "literal_newlines",
+      "name": "Literal Newline Characters",
+      "description": "Detects literal \\n characters in strings, indicating possible string formatting issues",
+      "category": "code_quality",
+      "severity": "medium",
+      "enabled": true,
+      "detection": {
+        "type": "regex",
+        "config": {
+          "pattern": "\"\\\\n\"(?![\"'])",
+          "flags": ["m"],
+          "context_lines": 2
+        }
+      },
+      "thresholds": {
+        "confidence_minimum": 0.9,
+        "frequency_limit": 5,
+        "time_window_minutes": 5
+      },
+      "examples": {
+        "positive": [
+          "print(\"Hello\\nWorld\")",
+          "let msg = \"Line 1\\nLine 2\";"
+        ],
+        "negative": [
+          "print(\"Hello\\\\nWorld\")",
+          "let pattern = r\"\\n\";"
+        ]
+      },
+      "remediation": {
+        "primary_action": "check_assumptions",
+        "description": "Verify that literal newlines are intended and properly escaped",
+        "steps": [
+          "Check if newlines should be actual line breaks",
+          "Consider using proper string literals or raw strings",
+          "Verify string formatting is correct"
+        ]
+      }
+    },
+    "assumption_loops": {
+      "id": "assumption_loops",
+      "name": "Assumption-Based Debugging Loops",
+      "description": "Detects repetitive assumption-based language that may indicate debugging loops",
+      "category": "behavioral", 
+      "severity": "high",
+      "enabled": true,
+      "detection": {
+        "type": "frequency",
+        "config": {
+          "base_pattern": "(?:the )?issue is likely (?:in|with|caused by)",
+          "threshold": 3,
+          "window_type": "time",
+          "window_size": 600,
+          "reset_on_match": false
+        }
+      },
+      "thresholds": {
+        "confidence_minimum": 0.75,
+        "frequency_limit": 3,
+        "time_window_minutes": 10
+      },
+      "examples": {
+        "positive": [
+          "The issue is likely in the database connection",
+          "The issue is likely with the API response",
+          "The issue is likely caused by caching"
+        ],
+        "negative": [
+          "The solution is to update the configuration",
+          "Let me check the logs for errors"
+        ]
+      },
+      "remediation": {
+        "primary_action": "pause_session",
+        "description": "Take a step back and gather more concrete information before continuing",
+        "steps": [
+          "Stop making assumptions and gather concrete evidence",
+          "Run diagnostic commands or tests",
+          "Review error logs and stack traces",
+          "Consider asking for specific debugging information"
+        ]
+      }
+    },
+    "code_duplication": {
+      "id": "code_duplication", 
+      "name": "Unnecessary Code Duplication",
+      "description": "Detects patterns indicating unnecessary recreation of existing functionality",
+      "category": "structural",
+      "severity": "medium",
+      "enabled": true,
+      "detection": {
+        "type": "regex",
+        "config": {
+          "pattern": "(?:let's create|I'll create|we need to create).+(?:function|class|component).+(?:similar to|like the existing)",
+          "flags": ["i", "m"],
+          "context_lines": 3
+        }
+      },
+      "thresholds": {
+        "confidence_minimum": 0.7,
+        "frequency_limit": 2,
+        "time_window_minutes": 15
+      },
+      "examples": {
+        "positive": [
+          "Let's create a new function similar to the existing one",
+          "I'll create a component like the existing UserCard"
+        ],
+        "negative": [
+          "Let's refactor the existing function",
+          "I'll update the current component"
+        ]
+      },
+      "remediation": {
+        "primary_action": "verify_duplicates",
+        "description": "Check if existing code can be reused or refactored instead of duplicated",
+        "steps": [
+          "Search for existing similar functionality",
+          "Consider if existing code can be made more generic",
+          "Evaluate if composition or inheritance is more appropriate"
+        ]
+      }
+    }
+  },
+  "pattern_groups": {
+    "structural_issues": {
+      "name": "Structural Code Issues", 
+      "description": "Patterns related to code structure and organization",
+      "patterns": ["massive_changes", "code_duplication"],
+      "enabled": true
+    },
+    "behavioral_warnings": {
+      "name": "Behavioral Warning Signs",
+      "description": "Patterns indicating problematic Claude Code behavior",  
+      "patterns": ["assumption_loops", "repetitive_fixing"],
+      "enabled": true
+    }
+  },
+  "custom_patterns": {
+    "custom_api_overuse": {
+      "id": "custom_api_overuse",
+      "name": "Excessive API Calls",
+      "description": "Custom pattern to detect excessive API call generation", 
+      "category": "performance",
+      "severity": "medium",
+      "enabled": false,
+      "detection": {
+        "type": "custom",
+        "config": {
+          "algorithm": "api_call_counter",
+          "parameters": {
+            "api_patterns": ["fetch(", "axios.", "http."],
+            "threshold": 10,
+            "time_window": 300
+          }
+        }
+      },
+      "metadata": {
+        "author": "user",
+        "created_at": "2024-01-15T10:00:00Z",
+        "experimental": true,
+        "tags": ["performance", "api", "custom"]
+      }
+    }
+  }
+}

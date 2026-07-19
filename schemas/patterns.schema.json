@@ -1,0 +1,452 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gibraltar.io/gibraltar-rails/schemas/patterns.json",
+  "title": "Gibraltar-Rails Pattern Configuration",
+  "description": "Schema for defining hallucination detection patterns and their configurations",
+  "type": "object",
+  "required": ["version", "updated_at", "patterns"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Pattern configuration schema version",
+      "examples": ["1.0.0"]
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last update timestamp"
+    },
+    "patterns": {
+      "type": "object",
+      "description": "Map of pattern identifiers to pattern definitions",
+      "patternProperties": {
+        "^[a-z_]+$": {
+          "$ref": "#/$defs/PatternDefinition"
+        }
+      },
+      "additionalProperties": false
+    },
+    "pattern_groups": {
+      "type": "object",
+      "description": "Logical groupings of patterns",
+      "patternProperties": {
+        "^[a-z_]+$": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Human-readable group name"
+            },
+            "description": {
+              "type": "string",
+              "description": "Group description"
+            },
+            "patterns": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "List of pattern IDs in this group"
+            },
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Enable/disable entire group"
+            }
+          }
+        }
+      }
+    },
+    "custom_patterns": {
+      "type": "object",
+      "description": "User-defined custom patterns",
+      "patternProperties": {
+        "^custom_[a-z_]+$": {
+          "$ref": "#/$defs/PatternDefinition"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "$defs": {
+    "PatternDefinition": {
+      "type": "object",
+      "description": "Complete pattern definition with detection logic",
+      "required": ["id", "name", "category", "severity", "enabled", "detection"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z_]+$",
+          "description": "Unique pattern identifier"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Human-readable pattern name"
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed pattern description"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "code_quality",
+            "behavioral",
+            "structural",
+            "performance",
+            "security"
+          ],
+          "description": "Pattern category classification"
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["low", "medium", "high", "critical"],
+          "description": "Default severity level"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether pattern is enabled by default"
+        },
+        "detection": {
+          "type": "object",
+          "description": "Pattern detection configuration",
+          "required": ["type", "config"],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["regex", "frequency", "statistical", "custom"],
+              "description": "Detection algorithm type"
+            },
+            "config": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/RegexDetection"
+                },
+                {
+                  "$ref": "#/$defs/FrequencyDetection"
+                },
+                {
+                  "$ref": "#/$defs/StatisticalDetection"
+                },
+                {
+                  "$ref": "#/$defs/CustomDetection"
+                }
+              ]
+            }
+          }
+        },
+        "thresholds": {
+          "type": "object",
+          "description": "Pattern-specific thresholds",
+          "additionalProperties": false,
+          "properties": {
+            "confidence_minimum": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.7,
+              "description": "Minimum confidence for triggering warning"
+            },
+            "frequency_limit": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 3,
+              "description": "Maximum occurrences before warning"
+            },
+            "time_window_minutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60,
+              "default": 10,
+              "description": "Time window for frequency analysis"
+            },
+            "cooldown_seconds": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 300,
+              "description": "Cooldown period between warnings"
+            }
+          }
+        },
+        "context_requirements": {
+          "type": "object",
+          "description": "Requirements for pattern context",
+          "additionalProperties": false,
+          "properties": {
+            "file_types": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Applicable file types (extensions)"
+            },
+            "exclude_file_types": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Excluded file types"
+            },
+            "min_file_size": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Minimum file size in bytes"
+            },
+            "max_file_size": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Maximum file size in bytes"
+            },
+            "requires_git": {
+              "type": "boolean",
+              "default": false,
+              "description": "Whether pattern requires git repository"
+            }
+          }
+        },
+        "examples": {
+          "type": "object",
+          "description": "Pattern examples for testing and documentation",
+          "additionalProperties": false,
+          "properties": {
+            "positive": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Examples that should trigger the pattern"
+            },
+            "negative": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Examples that should NOT trigger the pattern"
+            },
+            "edge_cases": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Edge case examples for testing"
+            }
+          }
+        },
+        "remediation": {
+          "type": "object",
+          "description": "Remediation suggestions for the pattern",
+          "additionalProperties": false,
+          "properties": {
+            "primary_action": {
+              "type": "string",
+              "enum": [
+                "review_changes",
+                "check_assumptions",
+                "verify_duplicates", 
+                "pause_session",
+                "manual_intervention",
+                "adjust_approach"
+              ],
+              "description": "Primary recommended action"
+            },
+            "description": {
+              "type": "string",
+              "description": "Detailed remediation description"
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Step-by-step remediation instructions"
+            },
+            "resources": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": ["documentation", "tutorial", "reference", "tool"]
+                  }
+                }
+              },
+              "description": "Helpful resources for remediation"
+            }
+          }
+        },
+        "metadata": {
+          "type": "object",
+          "description": "Additional pattern metadata",
+          "additionalProperties": true,
+          "properties": {
+            "author": {
+              "type": "string",
+              "description": "Pattern author or source"
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Pattern creation timestamp"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Last update timestamp"
+            },
+            "version": {
+              "type": "string",
+              "description": "Pattern version"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Categorization tags"
+            },
+            "experimental": {
+              "type": "boolean",
+              "default": false,
+              "description": "Whether pattern is experimental"
+            }
+          }
+        }
+      }
+    },
+    "RegexDetection": {
+      "type": "object",
+      "description": "Regex-based pattern detection",
+      "required": ["pattern"],
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "description": "Regular expression pattern"
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["i", "m", "s", "x", "u"]
+          },
+          "description": "Regex flags (case-insensitive, multiline, etc.)"
+        },
+        "multiline": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable multiline matching"
+        },
+        "context_lines": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50,
+          "default": 3,
+          "description": "Number of context lines to capture"
+        }
+      }
+    },
+    "FrequencyDetection": {
+      "type": "object",
+      "description": "Frequency-based pattern detection",
+      "required": ["base_pattern", "threshold"],
+      "additionalProperties": false,
+      "properties": {
+        "base_pattern": {
+          "type": "string",
+          "description": "Base pattern to count occurrences"
+        },
+        "threshold": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Frequency threshold for triggering"
+        },
+        "window_type": {
+          "type": "string",
+          "enum": ["time", "lines", "characters"],
+          "default": "time",
+          "description": "Type of sliding window"
+        },
+        "window_size": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Size of sliding window"
+        },
+        "reset_on_match": {
+          "type": "boolean",
+          "default": false,
+          "description": "Reset counter after threshold reached"
+        }
+      }
+    },
+    "StatisticalDetection": {
+      "type": "object",
+      "description": "Statistical pattern detection",
+      "required": ["metric", "threshold_type"],
+      "additionalProperties": false,
+      "properties": {
+        "metric": {
+          "type": "string",
+          "enum": ["frequency", "deviation", "trend", "correlation"],
+          "description": "Statistical metric to analyze"
+        },
+        "threshold_type": {
+          "type": "string", 
+          "enum": ["absolute", "percentile", "standard_deviation"],
+          "description": "Type of threshold calculation"
+        },
+        "threshold_value": {
+          "type": "number",
+          "description": "Threshold value for the metric"
+        },
+        "baseline_window": {
+          "type": "integer",
+          "minimum": 10,
+          "default": 100,
+          "description": "Baseline calculation window size"
+        },
+        "confidence_interval": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 0.99,
+          "default": 0.95,
+          "description": "Statistical confidence interval"
+        }
+      }
+    },
+    "CustomDetection": {
+      "type": "object",
+      "description": "Custom detection algorithm",
+      "required": ["algorithm", "parameters"],
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "description": "Custom algorithm identifier"
+        },
+        "parameters": {
+          "type": "object",
+          "description": "Algorithm-specific parameters",
+          "additionalProperties": true
+        },
+        "plugin_path": {
+          "type": "string",
+          "description": "Path to custom algorithm plugin"
+        }
+      }
+    }
+  }
+}

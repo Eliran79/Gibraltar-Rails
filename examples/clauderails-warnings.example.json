@@ -1,0 +1,166 @@
+{
+  "version": "1.0.0",
+  "generated_at": "2024-01-15T14:30:22.123Z",
+  "project_path": "/home/developer/myproject",
+  "session_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "warnings": [
+    {
+      "id": "warn-001-a1b2c3d4",
+      "timestamp": "2024-01-15T14:25:15.456Z",
+      "pattern_type": "massive_changes",
+      "severity": "high",
+      "message": "Detected large code deletion (127 lines removed, only 3 lines added). This pattern often indicates over-deletion or unintended removal of important code.",
+      "confidence": 0.89,
+      "context": {
+        "file_path": "src/main.rs",
+        "line_number": 45,
+        "matched_text": "+3 lines, -127 lines",
+        "surrounding_context": "impl DatabaseConnection {\n    // Previous implementation removed\n    // New minimal implementation\n}",
+        "pattern_frequency": 2,
+        "time_window": "10 minutes"
+      },
+      "detection_details": {
+        "regex_pattern": "\\+(\\d{1,2}).*-(\\d{2,})",
+        "match_groups": ["3", "127"],
+        "detection_algorithm": "regex_sliding_window",
+        "processing_time_ms": 2.3
+      },
+      "recommendations": [
+        {
+          "action": "review_changes",
+          "description": "Carefully review the deleted code to ensure it wasn't needed. Consider if refactoring would be better than deletion.",
+          "priority": "high",
+          "estimated_effort": "moderate"
+        },
+        {
+          "action": "manual_intervention",
+          "description": "Check git history to see what functionality was removed and verify it's truly obsolete.",
+          "priority": "medium",
+          "estimated_effort": "quick"
+        }
+      ],
+      "related_patterns": ["code_duplication", "file_recreation"],
+      "suppression": {
+        "can_suppress": true,
+        "suppress_methods": ["file_comment", "config_override"],
+        "suppress_scope": "pattern"
+      },
+      "metrics": {
+        "impact_score": 7.2,
+        "urgency": "soon",
+        "false_positive_likelihood": 0.15
+      }
+    },
+    {
+      "id": "warn-002-b2c3d4e5",
+      "timestamp": "2024-01-15T14:28:33.789Z", 
+      "pattern_type": "assumption_loops",
+      "severity": "critical",
+      "message": "Detected repetitive assumption-based debugging language. Claude Code appears to be stuck in a loop of guessing without concrete evidence.",
+      "confidence": 0.92,
+      "context": {
+        "file_path": "debug_session.log",
+        "matched_text": "The issue is likely in the database connection... The issue is likely caused by timeout... The issue is likely with authentication",
+        "pattern_frequency": 4,
+        "time_window": "5 minutes"
+      },
+      "detection_details": {
+        "regex_pattern": "(?:the )?issue is likely (?:in|with|caused by)",
+        "match_groups": [],
+        "detection_algorithm": "frequency_counter",
+        "processing_time_ms": 1.8
+      },
+      "recommendations": [
+        {
+          "action": "pause_session",
+          "description": "Stop the current debugging approach and gather concrete diagnostic information before continuing.",
+          "priority": "high", 
+          "estimated_effort": "quick"
+        },
+        {
+          "action": "check_assumptions",
+          "description": "Request specific error logs, stack traces, or diagnostic output instead of making assumptions.",
+          "priority": "high",
+          "estimated_effort": "moderate"
+        }
+      ],
+      "related_patterns": ["repetitive_fixing", "debugging_loops"],
+      "suppression": {
+        "can_suppress": false,
+        "suppress_methods": [],
+        "suppress_scope": null
+      },
+      "metrics": {
+        "impact_score": 9.1,
+        "urgency": "immediate",
+        "false_positive_likelihood": 0.08
+      }
+    },
+    {
+      "id": "warn-003-c3d4e5f6",
+      "timestamp": "2024-01-15T14:29:45.234Z",
+      "pattern_type": "literal_newlines",
+      "severity": "medium",
+      "message": "Detected literal newline characters in string literals. This may indicate string formatting issues.",
+      "confidence": 0.76,
+      "context": {
+        "file_path": "src/output.rs",
+        "line_number": 23,
+        "matched_text": "println!(\"Error occurred:\\nDetails: {}\", error);",
+        "surrounding_context": "fn display_error(error: &str) {\n    println!(\"Error occurred:\\nDetails: {}\", error);\n    eprintln!(\"Check logs for more info\");\n}",
+        "pattern_frequency": 1,
+        "time_window": "1 minute"
+      },
+      "detection_details": {
+        "regex_pattern": "\"\\\\n\"(?![\"'])",
+        "match_groups": [],
+        "detection_algorithm": "regex_simple",
+        "processing_time_ms": 0.9
+      },
+      "recommendations": [
+        {
+          "action": "review_changes",
+          "description": "Verify that literal newlines are intended. Consider using proper string formatting or raw strings if needed.",
+          "priority": "medium",
+          "estimated_effort": "quick"
+        }
+      ],
+      "related_patterns": [],
+      "suppression": {
+        "can_suppress": true,
+        "suppress_methods": ["file_comment", "pattern_disable"],
+        "suppress_scope": "line"
+      },
+      "metrics": {
+        "impact_score": 3.2,
+        "urgency": "eventually",
+        "false_positive_likelihood": 0.35
+      }
+    }
+  ],
+  "summary": {
+    "total_warnings": 3,
+    "by_severity": {
+      "low": 0,
+      "medium": 1,
+      "high": 1,
+      "critical": 1
+    },
+    "by_pattern": {
+      "massive_changes": 1,
+      "assumption_loops": 1,
+      "literal_newlines": 1
+    },
+    "time_range": {
+      "first_warning": "2024-01-15T14:25:15.456Z",
+      "last_warning": "2024-01-15T14:29:45.234Z"
+    }
+  },
+  "metadata": {
+    "gibraltar-rails_version": "0.1.0",
+    "claude_code_version": "1.2.3",
+    "monitoring_duration": 342.5,
+    "files_monitored": 15,
+    "platform": "linux"
+  }
+}

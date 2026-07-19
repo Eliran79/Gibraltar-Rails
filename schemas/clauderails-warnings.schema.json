@@ -1,0 +1,335 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gibraltar.io/gibraltar-rails/schemas/warnings.json",
+  "title": "Gibraltar-Rails Warnings Output",
+  "description": "Schema for Gibraltar-Rails warning messages and detection results",
+  "type": "object",
+  "required": ["version", "generated_at", "warnings"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Warnings schema version",
+      "examples": ["1.0.0"]
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Warnings file generation timestamp"
+    },
+    "project_path": {
+      "type": "string",
+      "description": "Absolute path to the monitored project"
+    },
+    "session_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9-]+$",
+      "description": "Claude Code session identifier"
+    },
+    "warnings": {
+      "type": "array",
+      "description": "List of detected warning messages",
+      "items": {
+        "$ref": "#/$defs/Warning"
+      }
+    },
+    "summary": {
+      "type": "object",
+      "description": "Warning summary statistics",
+      "additionalProperties": false,
+      "properties": {
+        "total_warnings": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Total number of warnings"
+        },
+        "by_severity": {
+          "type": "object",
+          "description": "Warning counts by severity level",
+          "additionalProperties": false,
+          "properties": {
+            "low": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "medium": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "high": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "critical": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        },
+        "by_pattern": {
+          "type": "object",
+          "description": "Warning counts by pattern type",
+          "patternProperties": {
+            "^[a-z_]+$": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "time_range": {
+          "type": "object",
+          "description": "Time range of warnings",
+          "properties": {
+            "first_warning": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "last_warning": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Additional metadata about the monitoring session",
+      "additionalProperties": false,
+      "properties": {
+        "gibraltar-rails_version": {
+          "type": "string",
+          "description": "Gibraltar-Rails version that generated warnings"
+        },
+        "claude_code_version": {
+          "type": "string",
+          "description": "Claude Code version if detectable"
+        },
+        "monitoring_duration": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Total monitoring duration in seconds"
+        },
+        "files_monitored": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of files monitored"
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["linux", "macos", "windows"],
+          "description": "Operating system platform"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "Warning": {
+      "type": "object",
+      "description": "Individual warning message",
+      "required": ["id", "timestamp", "pattern_type", "severity", "message", "confidence"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-f0-9-]+$",
+          "description": "Unique warning identifier"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Warning generation timestamp"
+        },
+        "pattern_type": {
+          "type": "string",
+          "enum": [
+            "massive_changes",
+            "literal_newlines",
+            "assumption_loops",
+            "code_duplication",
+            "repetitive_fixing",
+            "file_recreation",
+            "debugging_loops"
+          ],
+          "description": "Type of detected pattern"
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["low", "medium", "high", "critical"],
+          "description": "Warning severity level"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Human-readable warning message"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "Detection confidence score"
+        },
+        "context": {
+          "type": "object",
+          "description": "Additional context about the detection",
+          "additionalProperties": false,
+          "properties": {
+            "file_path": {
+              "type": "string",
+              "description": "File where pattern was detected"
+            },
+            "line_number": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Line number of detection"
+            },
+            "matched_text": {
+              "type": "string",
+              "description": "Text that matched the pattern"
+            },
+            "surrounding_context": {
+              "type": "string",
+              "description": "Surrounding text for context"
+            },
+            "pattern_frequency": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Number of times pattern occurred"
+            },
+            "time_window": {
+              "type": "string",
+              "description": "Time window for frequency calculation"
+            }
+          }
+        },
+        "detection_details": {
+          "type": "object",
+          "description": "Technical details about pattern detection",
+          "additionalProperties": false,
+          "properties": {
+            "regex_pattern": {
+              "type": "string",
+              "description": "Regex pattern that triggered detection"
+            },
+            "match_groups": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Regex capture groups if any"
+            },
+            "detection_algorithm": {
+              "type": "string",
+              "description": "Algorithm used for detection"
+            },
+            "processing_time_ms": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Time taken to process detection in milliseconds"
+            }
+          }
+        },
+        "recommendations": {
+          "type": "array",
+          "description": "Suggested actions to address the warning",
+          "items": {
+            "type": "object",
+            "required": ["action", "description"],
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "review_changes",
+                  "check_assumptions", 
+                  "verify_duplicates",
+                  "pause_session",
+                  "manual_intervention",
+                  "adjust_approach"
+                ],
+                "description": "Recommended action type"
+              },
+              "description": {
+                "type": "string",
+                "description": "Detailed action description"
+              },
+              "priority": {
+                "type": "string",
+                "enum": ["low", "medium", "high"],
+                "default": "medium",
+                "description": "Recommendation priority"
+              },
+              "estimated_effort": {
+                "type": "string",
+                "enum": ["quick", "moderate", "extensive"],
+                "description": "Estimated effort to implement"
+              }
+            }
+          }
+        },
+        "related_patterns": {
+          "type": "array",
+          "description": "Related patterns that may be relevant",
+          "items": {
+            "type": "string"
+          }
+        },
+        "suppression": {
+          "type": "object",
+          "description": "Warning suppression information",
+          "additionalProperties": false,
+          "properties": {
+            "can_suppress": {
+              "type": "boolean",
+              "default": true,
+              "description": "Whether this warning can be suppressed"
+            },
+            "suppress_methods": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["file_comment", "config_override", "pattern_disable"]
+              },
+              "description": "Available suppression methods"
+            },
+            "suppress_scope": {
+              "type": "string",
+              "enum": ["line", "file", "pattern", "session"],
+              "description": "Scope of suppression"
+            }
+          }
+        },
+        "metrics": {
+          "type": "object",
+          "description": "Additional metrics for the warning",
+          "additionalProperties": false,
+          "properties": {
+            "impact_score": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 10.0,
+              "description": "Estimated impact score (0-10)"
+            },
+            "urgency": {
+              "type": "string",
+              "enum": ["immediate", "soon", "eventually", "monitor"],
+              "default": "monitor",
+              "description": "Urgency level for addressing"
+            },
+            "false_positive_likelihood": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "description": "Likelihood this is a false positive"
+            }
+          }
+        }
+      }
+    }
+  }
+}

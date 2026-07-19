@@ -1,0 +1,445 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gibraltar.io/gibraltar-rails/schemas/config.json",
+  "title": "Gibraltar-Rails Configuration",
+  "description": "Main configuration schema for Gibraltar-Rails monitoring service",
+  "type": "object",
+  "required": ["version", "monitoring", "patterns", "notifications"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Configuration schema version for migration compatibility",
+      "examples": ["1.0.0"]
+    },
+    "monitoring": {
+      "type": "object",
+      "description": "Core monitoring behavior settings",
+      "required": ["enabled", "file_watching", "session_timeout"],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Global enable/disable for Gibraltar-Rails monitoring"
+        },
+        "file_watching": {
+          "type": "object",
+          "description": "File system monitoring configuration",
+          "required": ["poll_interval_ms", "buffer_size", "ignored_extensions"],
+          "additionalProperties": false,
+          "properties": {
+            "poll_interval_ms": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 10000,
+              "default": 500,
+              "description": "File polling interval in milliseconds"
+            },
+            "buffer_size": {
+              "type": "integer",
+              "minimum": 1024,
+              "maximum": 1048576,
+              "default": 32768,
+              "description": "File reading buffer size in bytes"
+            },
+            "ignored_extensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^\\.[a-zA-Z0-9]+$"
+              },
+              "default": [".git", ".DS_Store", ".tmp", ".log"],
+              "description": "File extensions to ignore during monitoring"
+            },
+            "watch_paths": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": [".claude/sessions"],
+              "description": "Paths to monitor for Claude Code session files"
+            }
+          }
+        },
+        "session_timeout": {
+          "type": "integer",
+          "minimum": 300,
+          "maximum": 86400,
+          "default": 3600,
+          "description": "Session timeout in seconds before cleanup"
+        },
+        "max_concurrent_sessions": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 10,
+          "description": "Maximum concurrent monitoring sessions"
+        },
+        "performance": {
+          "type": "object",
+          "description": "Performance optimization settings",
+          "additionalProperties": false,
+          "properties": {
+            "max_memory_mb": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 1024,
+              "default": 50,
+              "description": "Maximum memory usage per session in MB"
+            },
+            "cpu_limit_percent": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 5,
+              "description": "Maximum CPU usage percentage"
+            },
+            "sliding_window_size": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 1000,
+              "default": 100,
+              "description": "Pattern detection sliding window size"
+            }
+          }
+        }
+      }
+    },
+    "patterns": {
+      "type": "object",
+      "description": "Pattern detection configuration",
+      "required": ["enabled_patterns", "global_thresholds"],
+      "additionalProperties": false,
+      "properties": {
+        "enabled_patterns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "massive_changes",
+              "literal_newlines", 
+              "assumption_loops",
+              "code_duplication",
+              "repetitive_fixing",
+              "file_recreation",
+              "debugging_loops"
+            ]
+          },
+          "default": [
+            "massive_changes",
+            "literal_newlines",
+            "assumption_loops",
+            "code_duplication"
+          ],
+          "description": "List of enabled detection patterns"
+        },
+        "global_thresholds": {
+          "type": "object",
+          "description": "Global threshold settings for pattern detection",
+          "additionalProperties": false,
+          "properties": {
+            "confidence_minimum": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.7,
+              "description": "Minimum confidence threshold for warnings"
+            },
+            "pattern_frequency_limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 5,
+              "description": "Maximum pattern occurrences before triggering warning"
+            },
+            "time_window_minutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60,
+              "default": 10,
+              "description": "Time window for pattern frequency analysis"
+            }
+          }
+        },
+        "pattern_configs": {
+          "type": "object",
+          "description": "Individual pattern configurations",
+          "patternProperties": {
+            "^[a-z_]+$": {
+              "$ref": "#/$defs/PatternConfig"
+            }
+          }
+        }
+      }
+    },
+    "notifications": {
+      "type": "object",
+      "description": "Notification and alerting configuration",
+      "required": ["enabled", "methods", "rate_limiting"],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable/disable all notifications"
+        },
+        "methods": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["file", "system", "webhook"]
+          },
+          "default": ["file", "system"],
+          "description": "Enabled notification methods"
+        },
+        "rate_limiting": {
+          "type": "object",
+          "description": "Rate limiting for notifications",
+          "required": ["max_per_minute", "burst_limit"],
+          "additionalProperties": false,
+          "properties": {
+            "max_per_minute": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60,
+              "default": 5,
+              "description": "Maximum notifications per minute"
+            },
+            "burst_limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 3,
+              "description": "Maximum burst notifications"
+            },
+            "cooldown_seconds": {
+              "type": "integer",
+              "minimum": 30,
+              "maximum": 3600,
+              "default": 300,
+              "description": "Cooldown period after burst limit"
+            }
+          }
+        },
+        "system_notifications": {
+          "type": "object",
+          "description": "System-specific notification settings",
+          "additionalProperties": false,
+          "properties": {
+            "linux": {
+              "type": "object",
+              "properties": {
+                "use_notify_send": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "urgency": {
+                  "type": "string",
+                  "enum": ["low", "normal", "critical"],
+                  "default": "normal"
+                }
+              }
+            },
+            "macos": {
+              "type": "object",
+              "properties": {
+                "use_osascript": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "sound": {
+                  "type": "string",
+                  "default": "default"
+                }
+              }
+            },
+            "windows": {
+              "type": "object",
+              "properties": {
+                "use_toast": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "duration_seconds": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 30,
+                  "default": 5
+                }
+              }
+            }
+          }
+        },
+        "webhook": {
+          "type": "object",
+          "description": "Webhook notification configuration",
+          "properties": {
+            "url": {
+              "type": "string",
+              "format": "uri",
+              "description": "Webhook endpoint URL"
+            },
+            "timeout_seconds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30,
+              "default": 10
+            },
+            "retry_attempts": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5,
+              "default": 2
+            },
+            "headers": {
+              "type": "object",
+              "patternProperties": {
+                "^[A-Za-z-]+$": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "description": "Output and logging configuration",
+      "additionalProperties": false,
+      "properties": {
+        "warnings_file": {
+          "type": "string",
+          "default": ".claude/gibraltar-rails-warnings.json",
+          "description": "Path for warnings output file"
+        },
+        "log_level": {
+          "type": "string",
+          "enum": ["error", "warn", "info", "debug", "trace"],
+          "default": "info",
+          "description": "Logging level"
+        },
+        "log_file": {
+          "type": "string",
+          "description": "Optional log file path"
+        },
+        "rotate_logs": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable log rotation"
+        },
+        "max_log_size_mb": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 10,
+          "description": "Maximum log file size before rotation"
+        }
+      }
+    },
+    "hooks": {
+      "type": "object",
+      "description": "Claude Code hook integration settings",
+      "additionalProperties": false,
+      "properties": {
+        "session_start": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "launch_delay_ms": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5000,
+              "default": 1000,
+              "description": "Delay before starting monitoring after session start"
+            }
+          }
+        },
+        "notification": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "filter_severity": {
+              "type": "string",
+              "enum": ["low", "medium", "high", "critical"],
+              "default": "medium",
+              "description": "Minimum severity for hook notifications"
+            }
+          }
+        }
+      }
+    },
+    "experimental": {
+      "type": "object",
+      "description": "Experimental features (may change)",
+      "additionalProperties": true,
+      "properties": {
+        "ai_pattern_learning": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable experimental AI pattern learning"
+        },
+        "custom_regex_engine": {
+          "type": "boolean",
+          "default": false,
+          "description": "Use experimental custom regex engine"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "PatternConfig": {
+      "type": "object",
+      "description": "Individual pattern configuration",
+      "required": ["enabled", "severity"],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable this pattern"
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["low", "medium", "high", "critical"],
+          "default": "medium",
+          "description": "Pattern severity level"
+        },
+        "threshold": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "Pattern-specific confidence threshold"
+        },
+        "frequency_limit": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Pattern-specific frequency limit"
+        },
+        "custom_regex": {
+          "type": "string",
+          "description": "Custom regex pattern override"
+        },
+        "description": {
+          "type": "string",
+          "description": "Human-readable pattern description"
+        },
+        "examples": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Example patterns for testing"
+        }
+      }
+    }
+  }
+}

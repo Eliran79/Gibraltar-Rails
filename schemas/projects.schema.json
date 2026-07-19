@@ -1,0 +1,329 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://gibraltar.io/gibraltar-rails/schemas/projects.json",
+  "title": "Gibraltar-Rails Project Tracking",
+  "description": "Schema for tracking active projects and monitoring states",
+  "type": "object",
+  "required": ["version", "updated_at", "projects"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Schema version for migration compatibility",
+      "examples": ["1.0.0"]
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last update timestamp in ISO 8601 format"
+    },
+    "projects": {
+      "type": "object",
+      "description": "Map of project paths to project configurations",
+      "patternProperties": {
+        "^/.+": {
+          "$ref": "#/$defs/ProjectConfig"
+        }
+      },
+      "additionalProperties": false
+    },
+    "global_stats": {
+      "type": "object",
+      "description": "Global monitoring statistics",
+      "additionalProperties": false,
+      "properties": {
+        "total_sessions": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Total number of monitored sessions"
+        },
+        "active_sessions": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Currently active monitoring sessions"
+        },
+        "total_warnings": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Total warnings generated across all projects"
+        },
+        "last_cleanup": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last cleanup operation timestamp"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "ProjectConfig": {
+      "type": "object",
+      "description": "Individual project monitoring configuration",
+      "required": ["path", "status", "created_at", "sessions"],
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Absolute path to the project directory"
+        },
+        "name": {
+          "type": "string",
+          "description": "Human-readable project name"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "paused", "archived", "error"],
+          "description": "Current project monitoring status"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Project registration timestamp"
+        },
+        "last_active": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last activity timestamp"
+        },
+        "sessions": {
+          "type": "object",
+          "description": "Map of session IDs to session data",
+          "patternProperties": {
+            "^[a-f0-9-]+$": {
+              "$ref": "#/$defs/SessionData"
+            }
+          },
+          "additionalProperties": false
+        },
+        "config_overrides": {
+          "type": "object",
+          "description": "Project-specific configuration overrides",
+          "additionalProperties": false,
+          "properties": {
+            "enabled_patterns": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Project-specific enabled patterns"
+            },
+            "pattern_configs": {
+              "type": "object",
+              "description": "Project-specific pattern configurations",
+              "patternProperties": {
+                "^[a-z_]+$": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "severity": {
+                      "type": "string",
+                      "enum": ["low", "medium", "high", "critical"]
+                    },
+                    "threshold": {
+                      "type": "number",
+                      "minimum": 0.0,
+                      "maximum": 1.0
+                    }
+                  }
+                }
+              }
+            },
+            "notifications": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "methods": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": ["file", "system", "webhook"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "statistics": {
+          "type": "object",
+          "description": "Project monitoring statistics",
+          "additionalProperties": false,
+          "properties": {
+            "total_sessions": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Total sessions for this project"
+            },
+            "warnings_generated": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Total warnings generated"
+            },
+            "pattern_detections": {
+              "type": "object",
+              "description": "Pattern detection counts",
+              "patternProperties": {
+                "^[a-z_]+$": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "avg_session_duration": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Average session duration in seconds"
+            },
+            "last_warning": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Last warning timestamp"
+            }
+          }
+        },
+        "metadata": {
+          "type": "object",
+          "description": "Additional project metadata",
+          "additionalProperties": true,
+          "properties": {
+            "git_repository": {
+              "type": "string",
+              "description": "Git repository URL if available"
+            },
+            "language": {
+              "type": "string",
+              "description": "Primary programming language"
+            },
+            "framework": {
+              "type": "string",
+              "description": "Primary framework or platform"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "User-defined tags for categorization"
+            }
+          }
+        }
+      }
+    },
+    "SessionData": {
+      "type": "object",
+      "description": "Individual session monitoring data",
+      "required": ["session_id", "status", "started_at"],
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9-]+$",
+          "description": "Unique session identifier"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "completed", "terminated", "error"],
+          "description": "Session monitoring status"
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Session start timestamp"
+        },
+        "ended_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Session end timestamp"
+        },
+        "monitoring_pid": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Process ID of monitoring service"
+        },
+        "files_monitored": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "List of files being monitored in this session"
+        },
+        "warnings_count": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Number of warnings generated in this session"
+        },
+        "pattern_detections": {
+          "type": "object",
+          "description": "Pattern detection counts for this session",
+          "patternProperties": {
+            "^[a-z_]+$": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "performance_stats": {
+          "type": "object",
+          "description": "Session performance statistics",
+          "additionalProperties": false,
+          "properties": {
+            "peak_memory_mb": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Peak memory usage in MB"
+            },
+            "avg_cpu_percent": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "Average CPU usage percentage"
+            },
+            "files_processed": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Total files processed"
+            },
+            "bytes_processed": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Total bytes processed"
+            }
+          }
+        },
+        "last_activity": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last activity timestamp"
+        },
+        "error_info": {
+          "type": "object",
+          "description": "Error information if session failed",
+          "properties": {
+            "error_type": {
+              "type": "string",
+              "description": "Error type classification"
+            },
+            "error_message": {
+              "type": "string",
+              "description": "Human-readable error message"
+            },
+            "error_details": {
+              "type": "string",
+              "description": "Technical error details"
+            },
+            "occurred_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Error occurrence timestamp"
+            }
+          }
+        }
+      }
+    }
+  }
+}

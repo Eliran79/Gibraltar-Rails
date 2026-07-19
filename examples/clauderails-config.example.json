@@ -1,0 +1,99 @@
+{
+  "version": "1.0.0",
+  "monitoring": {
+    "enabled": true,
+    "file_watching": {
+      "poll_interval_ms": 500,
+      "buffer_size": 32768,
+      "ignored_extensions": [".git", ".DS_Store", ".tmp", ".log", ".lock"],
+      "watch_paths": [".claude/sessions", ".claude/history"]
+    },
+    "session_timeout": 3600,
+    "max_concurrent_sessions": 5,
+    "performance": {
+      "max_memory_mb": 50,
+      "cpu_limit_percent": 5,
+      "sliding_window_size": 100
+    }
+  },
+  "patterns": {
+    "enabled_patterns": [
+      "massive_changes",
+      "literal_newlines", 
+      "assumption_loops",
+      "code_duplication"
+    ],
+    "global_thresholds": {
+      "confidence_minimum": 0.7,
+      "pattern_frequency_limit": 3,
+      "time_window_minutes": 10
+    },
+    "pattern_configs": {
+      "massive_changes": {
+        "enabled": true,
+        "severity": "high",
+        "threshold": 0.8,
+        "frequency_limit": 2,
+        "description": "Detects large code deletions with minimal additions"
+      },
+      "literal_newlines": {
+        "enabled": true,
+        "severity": "medium", 
+        "threshold": 0.9,
+        "frequency_limit": 5,
+        "description": "Detects literal newline characters in strings"
+      },
+      "assumption_loops": {
+        "enabled": true,
+        "severity": "high",
+        "threshold": 0.75,
+        "frequency_limit": 3,
+        "description": "Detects repetitive assumption-based debugging"
+      }
+    }
+  },
+  "notifications": {
+    "enabled": true,
+    "methods": ["file", "system"],
+    "rate_limiting": {
+      "max_per_minute": 3,
+      "burst_limit": 2,
+      "cooldown_seconds": 300
+    },
+    "system_notifications": {
+      "linux": {
+        "use_notify_send": true,
+        "urgency": "normal"
+      },
+      "macos": {
+        "use_osascript": true,
+        "sound": "default"
+      },
+      "windows": {
+        "use_toast": true,
+        "duration_seconds": 5
+      }
+    }
+  },
+  "output": {
+    "warnings_file": ".claude/gibraltar-rails-warnings.json",
+    "log_level": "info",
+    "log_file": ".claude/gibraltar-rails.log",
+    "rotate_logs": true,
+    "max_log_size_mb": 10
+  },
+  "hooks": {
+    "session_start": {
+      "enabled": true,
+      "launch_delay_ms": 1000
+    },
+    "notification": {
+      "enabled": true,
+      "filter_severity": "medium"
+    }
+  },
+  "experimental": {
+    "ai_pattern_learning": false,
+    "custom_regex_engine": false
+  }
+}
